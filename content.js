@@ -222,24 +222,59 @@
     scanRelationship(article);
   }
 
+  function findStoryModule(label) {
+    // Facebook's Stories title is often a plain span/div, not a heading.
+    // Prefer stable module attributes, then climb to the horizontal story rail.
+    const explicit = label.closest(
+      '[data-pagelet*="Stories"], [data-pagelet*="Story"], [aria-label*="Stories" i], [aria-label*="Tin" i], [role="region"], [role="list"]'
+    );
+    if (explicit) return explicit;
+
+    let node = label;
+    for (let depth = 0; depth < 9 && node.parentElement; depth++) {
+      node = node.parentElement;
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 300 || rect.height < 90) continue;
+      const storyLinks = node.querySelectorAll('a[href*="/stories/"], a[href*="/story/"], [data-pagelet*="Story"]');
+      const cards = node.querySelectorAll('a, [role="link"]');
+      if (storyLinks.length >= 2 || cards.length >= 4) return node;
+    }
+    return label.parentElement?.parentElement || null;
+  }
+
   function scanSections(root = document) {
-    const headings = root.querySelectorAll
-      ? root.querySelectorAll('h1,h2,h3,h4,[role="heading"]')
+    const scope = root instanceof Element ? root : document;
+    const candidates = scope.querySelectorAll
+      ? scope.querySelectorAll('h1,h2,h3,h4,[role="heading"],span,div,[aria-label]')
       : [];
-    for (const heading of headings) {
-      const label = normalize(heading.innerText || heading.textContent);
+
+    // Explicit selectors cover Facebook variants that do not expose a heading.
+    if (CFG.stories) {
+      document.querySelectorAll(
+        '[data-pagelet*="Stories"], [data-pagelet*="Story"], [aria-label="Stories" i], [aria-label="Tin" i]'
+      ).forEach(section => hide(section, 'stories'));
+    }
+
+    for (const el of candidates) {
+      const label = normalize(el.innerText || el.textContent || el.getAttribute('aria-label'));
+      if (!label || label.length > 45) continue;
+
+      if (CFG.stories && SECTION_LABELS.stories.has(label)) {
+        const section = findStoryModule(el);
+        if (section) hide(section, 'stories');
+        continue;
+      }
+
       let reason = null;
-      if (CFG.stories && SECTION_LABELS.stories.has(label)) reason = 'stories';
-      else if (CFG.reels && SECTION_LABELS.reels.has(label)) reason = 'reels';
+      if (CFG.reels && SECTION_LABELS.reels.has(label)) reason = 'reels';
       else if (CFG.recommendations && SECTION_LABELS.recommendations.has(label)) reason = 'recommendations';
       if (!reason) continue;
 
-      const section = heading.closest('[role="region"], [data-pagelet], [role="list"]')
-        || heading.parentElement?.parentElement;
+      const section = el.closest('[role="region"], [data-pagelet], [role="list"]')
+        || el.parentElement?.parentElement;
       if (section) hide(section, reason);
     }
   }
-
   function scan(root = document) {
     if (!document.body) return;
     const articles = new Set();
