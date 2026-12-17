@@ -6,304 +6,256 @@
     suggested: true,
     reels: true,
     nonFriendFollow: true,
-    peopleGroupsPages: true
+    peopleGroupsPages: true,
+    stories: true
   };
-
-  const HIDE_CLASS = 'fb-clean-feed-hide';
-  const ARTICLE_SELECTOR = '[role="article"], [data-pagelet^="FeedUnit_"], [data-testid="fbfeed_story"]';
-  const AD_MARKERS = [
-    '[data-ad-preview]',
-    '[data-ad-comet-preview]',
-    '[data-ad-rendering-role]',
-    '[data-ad-comet-preview]'
-  ].join(',');
-  const AD_LABELS = new Set([
-    'ad', 'sponsored', 'được tài trợ', 'được quảng cáo',
-    'quảng cáo', 'paid partnership', 'nội dung được tài trợ'
+  const HIDE = 'fb-clean-feed-hide';
+  const POST_SELECTOR = '[role="article"], [data-pagelet^="FeedUnit"], [aria-posinset]';
+  const INVISIBLE_RE = /[\p{Cf}\p{Mn}\p{Co}]/gu;
+  const SPONSORED = new Set([
+    'ad', 'sponsored', 'được tài trợ', 'quảng cáo', 'được quảng cáo',
+    'nội dung được tài trợ', 'publicidad', 'patrocinado', 'sponsorisé',
+    'sponsorise', 'anzeige', 'bersponsor', 'hirdetés', 'hirdetes'
   ]);
-  const SUGGESTED_LABELS = new Set([
-    'suggested for you', 'suggested post', 'suggested',
-    'gợi ý cho bạn', 'bài viết được đề xuất', 'bài viết gợi ý',
-    'đề xuất cho bạn', 'based on your activity', 'because you follow',
-    'dựa trên hoạt động của bạn'
+  const SUGGESTED = new Set([
+    'suggested for you', 'suggested post', 'gợi ý cho bạn',
+    'bài viết được đề xuất', 'bài viết gợi ý', 'đề xuất cho bạn',
+    'basado en tu actividad', 'sugerido para ti'
   ]);
-  const UNCONNECTED_AUTHOR_LABELS = new Set([
-    'follow', 'theo dõi',
-    'add friend', 'add friend request', 'thêm bạn bè',
+  const UNFOLLOWED = new Set([
+    'follow', 'theo dõi', 'seg uir', 'seguir', 'unirte', 'participar',
+    'suivre', 'rejoindre', 'beitreten', 'ikuti', 'gabung',
+    'متابعة', 'انضمام', 'követem', 'csatlakozás',
+    'add friend', 'thêm bạn bè', 'add friend request',
     'add friend on facebook', 'thêm làm bạn bè'
   ]);
-  const JOIN_LABELS = new Set([
-    'join', 'join group', 'join this group', 'tham gia',
-    'tham gia nhóm', 'tham gia group', 'request to join',
-    'request to join group', 'yêu cầu tham gia'
+  const UNJOINED = new Set([
+    'join', 'join group', 'join this group', 'tham gia', 'tham gia nhóm',
+    'tham gia group', 'request to join', 'request to join group',
+    'yêu cầu tham gia', 'unirte', 'participar', 'rejoindre',
+    'beitreten', 'gabung', 'انضمام', 'csatlakozás'
   ]);
-  const JOINED_LABELS = new Set([
-    'joined', 'member', 'đã tham gia', 'thành viên',
-    'đã là thành viên', 'following', 'đang theo dõi',
-    'invited', 'đã mời'
-  ]);
-  const REELS_LABELS = new Set(['reels', 'thước phim', 'reels and short videos', 'video reels']);
-  const RECOMMENDATION_LABELS = new Set([
+  const REELS = new Set(['reels', 'thước phim', 'reels and short videos', 'video reels']);
+  const STORIES = new Set(['stories', 'tin', 'story']);
+  const RECOMMENDATIONS = new Set([
     'people you may know', 'những người bạn có thể biết',
     'suggested groups', 'groups you should join', 'nhóm được đề xuất',
     'các nhóm bạn có thể thích', 'pages you may like', 'trang bạn có thể thích',
-    'suggested for you to follow', 'gợi ý theo dõi',
     'people to follow', 'người bạn có thể theo dõi'
   ]);
-
+  const ADS_ABOUT = 'a[href*="/ads/about"]';
   let settings = {...DEFAULTS};
-  let scanQueued = false;
+  let queued = false;
+  const hidden = new WeakMap();
 
-  const normalize = value => (value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const norm = value => (value || '').replace(INVISIBLE_RE, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-  function hide(element, reason) {
-    if (!(element instanceof HTMLElement) || element.classList.contains(HIDE_CLASS)) return;
-    element.classList.add(HIDE_CLASS);
-    element.dataset.feedCleanerReason = reason;
+  function hide(el, reason) {
+    if (!(el instanceof HTMLElement) || el.classList.contains(HIDE)) return;
+    el.classList.add(HIDE);
+    el.dataset.feedCleanerReason = reason;
+    hidden.set(el, reason);
   }
 
-  function restoreDisabledFilters() {
-    for (const element of document.querySelectorAll('.' + HIDE_CLASS)) {
-      const reason = element.dataset.feedCleanerReason;
+  function restoreDisabled() {
+    document.querySelectorAll('.' + HIDE).forEach(el => {
+      const reason = el.dataset.feedCleanerReason;
       if (reason && settings[reason] === false) {
-        element.classList.remove(HIDE_CLASS);
-        delete element.dataset.feedCleanerReason;
+        el.classList.remove(HIDE);
+        delete el.dataset.feedCleanerReason;
       }
-    }
-  }
-
-  const labelCache = new Map();
-
-  function readableText(element) {
-    if (!element) return '';
-    let value = '';
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      const parent = node.parentElement;
-      if (!parent) continue;
-      const style = getComputedStyle(parent);
-      if (style.display === 'none' || style.visibility === 'hidden' ||
-          style.fontSize === '0px' || style.opacity === '0') continue;
-      value += ' ' + node.nodeValue;
-    }
-    return normalize(value).replace(/[\\u200B-\\u200D\\uFEFF]/g, '');
-  }
-
-  function labelText(element) {
-    const direct = readableText(element);
-    if (direct) return direct;
-
-    const labelledBy = element.getAttribute?.('aria-labelledby');
-    if (labelledBy) {
-      const resolved = labelledBy.split(/\\s+/).map(id =>
-        document.getElementById(id)?.textContent || labelCache.get(id) || ''
-      ).join(' ');
-      if (resolved) return normalize(resolved);
-    }
-
-    const aria = element.getAttribute?.('aria-label');
-    if (aria) return normalize(aria);
-
-    const use = element.matches?.('use') ? element : element.querySelector?.('use');
-    const href = use?.getAttribute('href') || use?.getAttribute('xlink:href');
-    if (href?.startsWith('#')) {
-      const symbol = document.getElementById(href.slice(1));
-      if (symbol?.textContent) return normalize(symbol.textContent);
-    }
-    return '';
-  }
-
-  function isAdLabel(value) {
-    const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\\s+/g, ' ').trim();
-    return AD_LABELS.has(label) ||
-      /^ad\b/i.test(label) ||
-      /^sponsored\b/i.test(label) ||
-      /^được tài trợ\b/i.test(label) ||
-      /\bsponsored\b/i.test(label) ||
-      /\bpaid partnership\b/i.test(label) ||
-      /\bđược tài trợ\b/i.test(label);
-  }
-
-  function hasAdMarker(card) {
-    if (card.matches(AD_MARKERS) || card.querySelector(AD_MARKERS)) return true;
-
-    const selector = 'span, a, [aria-label], [aria-labelledby], [role="link"], svg text, use';
-    for (const node of card.querySelectorAll(selector)) {
-      const text = labelText(node);
-      if (isAdLabel(text)) return true;
-    }
-    return false;
-  }
-
-  function isInStoryHeader(element, cardTop) {
-    const rect = element.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 &&
-      rect.top >= cardTop - 8 && rect.top <= cardTop + 190;
-  }
-
-  function controlLabel(element) {
-    return normalize(
-      element.innerText ||
-      readableText(element) ||
-      element.getAttribute('aria-label') ||
-      element.getAttribute('title')
-    );
-  }
-
-  function hasRelationshipLabel(element, labels) {
-    const candidates = [element, element.closest('a, button, [role="button"], [role="link"]')].filter(Boolean);
-    return candidates.some(candidate => {
-      const value = controlLabel(candidate);
-      return labels.has(value) || [...labels].some(label => value === label + ' ');
     });
   }
 
-  // Facebook may render Follow / Add Friend as a plain link, not a button.
-  // Any such relationship CTA in the author header means the author is not
-  // currently in the viewer's followed/friend network.
-  function hasUnconnectedAuthorControl(card) {
-    const top = card.getBoundingClientRect().top;
-    const controls = card.querySelectorAll(
-      'a, button, [role="button"], [role="link"], [tabindex], span'
-    );
+  function labelVariants(el) {
+    const leaves = [];
+    const walk = (node, depth=0) => {
+      if (depth > 4) return;
+      if (node.nodeType === Node.TEXT_NODE) {
+        leaves.push({text:node.textContent, count:null, order:0});
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const children = Array.from(node.childNodes).map((child,index) => {
+        let order=index, hidden=false;
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          const style=getComputedStyle(child);
+          const n=parseInt(style.order,10);
+          if (!Number.isNaN(n)) order=n;
+          hidden=style.display==='none'||style.visibility==='hidden';
+        }
+        return {child,order,hidden};
+      }).sort((a,b)=>a.order-b.order);
+      for (const item of children) {
+        if (item.hidden) continue;
+        const child=item.child;
+        if (child.nodeType===Node.ELEMENT_NODE && child.tagName==='SPAN' && !child.children.length) {
+          leaves.push({text:child.textContent,count:child.classList.length,order:item.order});
+        } else walk(child,depth+1);
+      }
+    };
+    walk(el);
+    if (!leaves.length) return [];
+    const assemble = keep => leaves.filter(x=>x.count===null||keep(x.count)).map(x=>x.text).join('').replace(INVISIBLE_RE,'').trim();
+    return [assemble(()=>true),assemble(n=>n>10),assemble(n=>n<=10)];
+  }
 
-    for (const control of controls) {
-      if (!isInStoryHeader(control, top)) continue;
-      if (hasRelationshipLabel(control, UNCONNECTED_AUTHOR_LABELS)) return true;
+  function labelPosition(el) {
+    if (el.closest(ADS_ABOUT)) return 'explainer';
+    let node=el;
+    for(let i=0;i<7 && node.parentElement;i++) {
+      node=node.parentElement;
+      if(i<3 && node.querySelector(ADS_ABOUT)) return 'explainer';
+      const heading=node.querySelector('h2,h3,h4,[role="heading"]');
+      if(!heading) continue;
+      if(heading.contains(el)) return null;
+      if(!(heading.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)) return null;
+      return (node.textContent||'').length<=300?'byline':null;
+    }
+    return null;
+  }
+
+  function isAdText(raw, el, viaRef=false) {
+    const t=norm(raw).replace(/^[\s·•|]+|[\s·•|]+$/g,'');
+    if (t==='ad'||t==='sponsored'||t==='được tài trợ'||t==='quảng cáo'||t==='được quảng cáo'||t==='nội dung được tài trợ') return true;
+    if (['publicidad','patrocinado','sponsorisé','sponsorise','anzeige','bersponsor','hirdetés','hirdetes'].includes(t)) {
+      const pos=labelPosition(el);
+      return pos==='explainer'||(pos==='byline'&&(viaRef||/·\s*$/.test(raw||'')));
     }
     return false;
   }
 
-  // A Join CTA in the story header means the viewer has not joined that group.
-  // Joined/member states are deliberately not treated as a reason to hide.
-  function hasNotJoinedGroupControl(card) {
-    const top = card.getBoundingClientRect().top;
-    const controls = card.querySelectorAll(
-      'a, button, [role="button"], [role="link"], [tabindex], span'
-    );
-
-    for (const control of controls) {
-      if (!isInStoryHeader(control, top)) continue;
-      if (hasRelationshipLabel(control, JOIN_LABELS)) return true;
-    }
-    return false;
+  function labelRefText(el) {
+    const ids=(el.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
+    return ids.map(id=>document.getElementById(id)?.textContent||'').join(' ');
   }
 
-  function scanArticles() {
-    for (const card of document.querySelectorAll(ARTICLE_SELECTOR)) {
-      if (!(card instanceof HTMLElement) || card.classList.contains(HIDE_CLASS)) continue;
-
-      if (settings.ads && hasAdMarker(card)) {
-        hide(card, 'ads');
-        continue;
-      }
-
-      if (settings.suggested) {
-        let suggested = false;
-        for (const node of card.querySelectorAll('span, [aria-label], a')) {
-          const text = normalize(node.innerText || node.textContent);
-          const aria = normalize(node.getAttribute('aria-label'));
-          if (SUGGESTED_LABELS.has(text) || SUGGESTED_LABELS.has(aria)) {
-            suggested = true;
-            break;
-          }
-        }
-        if (suggested) {
-          hide(card, 'suggested');
-          continue;
-        }
-      }
-
-      if (settings.nonFriendFollow && hasUnconnectedAuthorControl(card)) {
-        hide(card, 'nonFriendFollow');
-        continue;
-      }
-
-      if (settings.peopleGroupsPages && hasNotJoinedGroupControl(card)) {
-        hide(card, 'peopleGroupsPages');
+  function classify(el) {
+    if (el.tagName==='A' && /(^|\.)facebook\.com\/ads\/about/i.test(el.href||'')) return 'ads';
+    if (el.tagName==='USE') {
+      const ref=el.getAttribute('xlink:href')||el.getAttribute('href')||'';
+      if(ref.startsWith('#')) {
+        const target=document.getElementById(ref.slice(1));
+        if(target && isAdText(target.textContent,el,true)) return 'ads';
       }
     }
-  }
+    const refText=labelRefText(el);
+    if(refText && isAdText(refText,el,true)) return 'ads';
 
-  function scanReels() {
-    if (!settings.reels) return;
-
-    for (const link of document.querySelectorAll('a[href*="/reel/"], a[href*="/reels/"]')) {
-      const card = link.closest(ARTICLE_SELECTOR) || link.closest('[role="listitem"]');
-      if (card) hide(card, 'reels');
+    let variants=[];
+    if(!el.children.length) variants=[el.textContent||''];
+    else {
+      let own='';
+      for(const n of el.childNodes) if(n.nodeType===Node.TEXT_NODE) own+=n.textContent;
+      if(own.trim()) variants.push(own);
+      if(el.children.length>=4 && el.children.length<=120 &&
+         Array.from(el.children).every(ch=>ch.tagName==='SPAN'&&!ch.children.length)) {
+        variants.push(...labelVariants(el));
+      }
     }
+    for(const raw of variants) {
+      const t=norm(raw);
+      if(settings.ads && isAdText(raw,el)) return 'ads';
+      if(settings.suggested && SUGGESTED.has(t)) return 'suggested';
+      if(settings.nonFriendFollow && UNFOLLOWED.has(t)) return 'nonFriendFollow';
+      if(settings.peopleGroupsPages && UNJOINED.has(t)) return 'peopleGroupsPages';
+    }
+    return null;
+  }
 
-    for (const heading of document.querySelectorAll('[role="heading"], h1, h2, h3')) {
-      if (!REELS_LABELS.has(normalize(heading.innerText || heading.textContent))) continue;
-      const section = heading.closest('[role="region"], [data-pagelet], [role="list"]');
-      if (section) hide(section, 'reels');
+  function isAuthorLevel(label, post) {
+    let body=post;
+    while(body.children.length===1) body=body.children[0];
+    const first=body.firstElementChild;
+    if(first && first!==label && first.contains(label)) return true;
+    const heading=post.querySelector('h1,h2,h3,h4,h5,h6');
+    return !!heading && label.closest('h1,h2,h3,h4,h5,h6')===heading;
+  }
+
+  function resolvePost(label, reason) {
+    if (reason==='nonFriendFollow'||reason==='peopleGroupsPages') {
+      const post=label.closest(POST_SELECTOR);
+      if(post && isAuthorLevel(label,post)) return post;
+    } else {
+      const post=label.closest(POST_SELECTOR);
+      if(post) return post;
+    }
+    // Fallback for Facebook layouts without ARIA article landmarks.
+    let node=label, best=null;
+    for(let i=0;i<14 && node.parentElement && node.parentElement!==document.body;i++) {
+      const parent=node.parentElement;
+      const w=node.getBoundingClientRect().width;
+      const pw=parent.getBoundingClientRect().width;
+      if(w>=400) {
+        best=node;
+        if(pw>w*1.2) break;
+      }
+      node=parent;
+    }
+    if(best && (reason==='nonFriendFollow'||reason==='peopleGroupsPages') && !isAuthorLevel(label,best)) return null;
+    return best;
+  }
+
+  function scanLabels(root=document) {
+    const selector='span,a,[aria-label],[aria-labelledby],use,[role="button"],[role="link"]';
+    const nodes=[];
+    if(root instanceof Element && root.matches(selector)) nodes.push(root);
+    if(root.querySelectorAll) nodes.push(...root.querySelectorAll(selector));
+    for(const el of nodes) {
+      if(!(el instanceof HTMLElement) && el.tagName!=='USE') continue;
+      if(el.closest('.'+HIDE)) continue;
+      const reason=classify(el);
+      if(!reason) continue;
+      const post=resolvePost(el,reason);
+      if(post) hide(post,reason);
     }
   }
 
-  function scanRecommendations() {
-    if (!settings.peopleGroupsPages) return;
-
-    for (const heading of document.querySelectorAll('[role="heading"], h1, h2, h3')) {
-      if (!RECOMMENDATION_LABELS.has(normalize(heading.innerText || heading.textContent))) continue;
-      const section = heading.closest('[role="region"], [data-pagelet], [role="list"]')
-        || heading.parentElement?.parentElement;
-      if (section) hide(section, 'peopleGroupsPages');
+  function scanSections() {
+    const headings=document.querySelectorAll('h1,h2,h3,h4,[role="heading"]');
+    for(const h of headings) {
+      const t=norm(h.textContent);
+      if(settings.stories && STORIES.has(t)) {
+        const section=h.closest('[role="region"],[data-pagelet],[role="list"]')||h.parentElement?.parentElement;
+        if(section) hide(section,'stories');
+      }
+      if(settings.reels && REELS.has(t)) {
+        const section=h.closest('[role="region"],[data-pagelet],[role="list"]');
+        if(section) hide(section,'reels');
+      }
+      if(settings.peopleGroupsPages && RECOMMENDATIONS.has(t)) {
+        const section=h.closest('[role="region"],[data-pagelet],[role="list"]')||h.parentElement?.parentElement;
+        if(section) hide(section,'peopleGroupsPages');
+      }
     }
   }
 
-  function scan() {
-    if (!document.body) return;
-    scanArticles();
-    scanReels();
-    scanRecommendations();
+  function scan(root=document) {
+    if(!document.body) return;
+    scanLabels(root);
+    scanSections();
   }
 
-  function queueScan() {
-    if (scanQueued) return;
-    scanQueued = true;
-    requestAnimationFrame(() => {
-      scanQueued = false;
-      scan();
-    });
+  function queue() {
+    if(queued) return;
+    queued=true;
+    requestAnimationFrame(()=>{queued=false;scan();});
   }
 
-  chrome.storage.sync.get(DEFAULTS, values => {
-    settings = {...DEFAULTS, ...values, ads: true};
+  chrome.storage.sync.get(DEFAULTS,values=>{
+    settings={...DEFAULTS,...values,ads:true};
     scan();
   });
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'sync') return;
-    for (const [key, change] of Object.entries(changes)) {
-      if (Object.prototype.hasOwnProperty.call(DEFAULTS, key) && key !== 'ads') {
-        settings[key] = change.newValue;
-      }
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area!=='sync') return;
+    for(const [key,value] of Object.entries(changes)) {
+      if(Object.prototype.hasOwnProperty.call(DEFAULTS,key) && key!=='ads') settings[key]=value.newValue;
     }
-    restoreDisabledFilters();
+    restoreDisabled();
     scan();
   });
-
-  new MutationObserver(mutations => {
-    for (const mutation of mutations) {
-      if (mutation.type === 'attributes') {
-        const target = mutation.target;
-        const id = target?.id;
-        if (id) labelCache.set(id, target.textContent || '');
-      }
-      if (mutation.type === 'childList' || mutation.type === 'characterData') {
-        const target = mutation.target.nodeType === Node.TEXT_NODE
-          ? mutation.target.parentElement
-          : mutation.target;
-        if (target?.id) labelCache.set(target.id, target.textContent || '');
-      }
-    }
-    queueScan();
-  }).observe(document.documentElement, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['aria-label', 'aria-labelledby', 'href', 'xlink:href']
+  new MutationObserver(queue).observe(document.documentElement,{
+    childList:true,subtree:true,characterData:true,attributes:true,
+    attributeFilter:['aria-label','aria-labelledby','href','xlink:href']
   });
 })();
