@@ -1,6 +1,21 @@
-const d={ads:true,suggested:true,reels:true,nonFriendFollow:true,peopleGroupsPages:true};
-chrome.storage.sync.get(d,v=>document.querySelectorAll('[data-k]').forEach(x=>{
-  const k=x.dataset.k;
-  x.checked=v[k]!==false;
-  x.addEventListener('change',()=>chrome.storage.sync.set({[k]:x.checked}));
-}));
+'use strict';
+
+const DEFAULTS = {
+  ads: true,
+  suggested: true,
+  reels: true,
+  nonFriendFollow: true,
+  peopleGroupsPages: true
+};
+
+const controls = document.querySelectorAll('[data-k]');
+
+chrome.storage.sync.get(DEFAULTS, settings => {
+  for (const control of controls) {
+    const key = control.dataset.k;
+    control.checked = settings[key] !== false;
+    control.addEventListener('change', () => {
+      chrome.storage.sync.set({[key]: control.checked});
+    });
+  }
+});
