@@ -77,9 +77,9 @@
     // Facebook often renders the header as "Ad · [globe]" rather than
     // a standalone "Ad" text node. Match the leading label, not body text.
     return AD_LABELS.has(label) ||
-      /^ad(?:\\s|$)/i.test(label) ||
-      /^sponsored(?:\\s|$)/i.test(label) ||
-      /^được tài trợ(?:\\s|$)/i.test(label);
+      /^ad\\b/i.test(label) ||
+      /^sponsored\\b/i.test(label) ||
+      /^được tài trợ\\b/i.test(label);
   }
 
   function hasAdMarker(card) {
@@ -223,14 +223,14 @@
   }
 
   chrome.storage.sync.get(DEFAULTS, values => {
-    settings = {...DEFAULTS, ...values};
+    settings = {...DEFAULTS, ...values, ads: true};
     scan();
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
     for (const [key, change] of Object.entries(changes)) {
-      if (Object.prototype.hasOwnProperty.call(DEFAULTS, key)) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULTS, key) && key !== 'ads') {
         settings[key] = change.newValue;
       }
     }
