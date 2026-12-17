@@ -26,7 +26,7 @@
   let CFG = {...DEFAULTS};
 
   const HIDE_CLASS = 'ffc36-hidden';
-  const ARTICLE = '[role="article"], [data-pagelet^="FeedUnit_"], [data-testid*="feed"]';
+  const ARTICLE = 'article, [role="article"], [data-pagelet*="FeedUnit"], [data-testid*="feed"]';
   const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g;
 
   const AD_LABELS = new Set([
@@ -168,37 +168,55 @@
   function scanAd(article) {
     if (!CFG.ads) return false;
 
-    // Facebook's ad disclosure is in the post byline/header.
-    const nodes = article.querySelectorAll(
-      'span, div, a, [aria-label], [aria-labelledby], [role="link"], [role="button"], svg, use'
-    );
+    // Strong structural markers used by Facebook ad renderers.
+    if (article.matches('[data-ad-preview], [data-ad-comet-preview], [data-testid*="ad"]') ||
+        article.querySelector('[data-ad-preview], [data-ad-comet-preview], a[href*="/ads/about"]')) {
+      hide(article, 'ads');
+      return true;
+    }
 
-    for (const node of nodes) {
-      if (!(node instanceof HTMLElement) || !isVisible(node)) continue;
-      if (!inHeader(node, article, 125)) continue;
+    const isDisclosure = value => {
+      const text = normalize(value).replace(/^[\\s:：]+|[\\s:：]+$/g, '');
+      if (!text || text.length > 70) return false;
+      if (AD_LABELS.has(text)) return true;
+      return /^(ad|sponsored|paid partnership|paid promotion|được tài trợ|quảng cáo|publicidad|patrocinado|sponsorisé|anzeige|werbung|iklan)(?:\\s|$)/i.test(text);
+    };
 
-      if (node.matches('a[href*="/ads/about"]') ||
-          node.querySelector?.('a[href*="/ads/about"]')) {
-        hide(article, 'ads');
-        return true;
-      }
-
-      const label = elementLabel(node);
-      if (!label) continue;
-
-      // Only accept short disclosure labels in the header; never match post body text.
-      if (label.length <= 90) {
-        const compact = label.replace(/^[\s:：]+|[\s:：]+$/g, '');
-        if (AD_LABELS.has(compact) ||
-            /^(ad|sponsored|paid partnership|paid promotion|được tài trợ|quảng cáo)(\s|$)/i.test(compact)) {
+    // Read each actual text node separately. Facebook commonly renders the
+    // byline as a text node "Ad" followed by a separate separator/globe icon.
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+      if (!isDisclosure(textNode.nodeValue)) continue;
+      let parent = textNode.parentElement;
+      for (let depth = 0; parent && parent !== article && depth < 4; depth++, parent = parent.parentElement) {
+        if (!isVisible(parent)) continue;
+        if (inHeader(parent, article, 155)) {
           hide(article, 'ads');
           return true;
         }
       }
     }
+
+    // ARIA labels may carry the disclosure even when visible text is absent.
+    const nodes = article.querySelectorAll('[aria-label], [aria-labelledby], [title], [data-tooltip-content]');
+    for (const node of nodes) {
+      if (!(node instanceof HTMLElement) || !isVisible(node)) continue;
+      if (!inHeader(node, article, 155)) continue;
+      const values = [
+        node.getAttribute('aria-label'),
+        node.getAttribute('title'),
+        node.getAttribute('data-tooltip-content'),
+        (node.getAttribute('aria-labelledby') || '').split(/\\s+/)
+          .map(id => document.getElementById(id)?.textContent || '').join(' ')
+      ];
+      if (values.some(isDisclosure)) {
+        hide(article, 'ads');
+        return true;
+      }
+    }
     return false;
   }
-
   function scanRelationship(article) {
     if (!CFG.unconnectedAuthors && !CFG.unjoinedGroups) return;
 
