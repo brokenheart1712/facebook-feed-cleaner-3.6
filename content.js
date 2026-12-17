@@ -67,13 +67,26 @@
     }
   }
 
+  function isAdLabel(value) {
+    const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\\s+/g, ' ').trim();
+    // Facebook often renders the header as "Ad · [globe]" rather than
+    // a standalone "Ad" text node. Match the leading label, not body text.
+    return AD_LABELS.has(label) ||
+      /^ad(?:\\s|$)/i.test(label) ||
+      /^sponsored(?:\\s|$)/i.test(label) ||
+      /^được tài trợ(?:\\s|$)/i.test(label);
+  }
+
   function hasAdMarker(card) {
     if (card.matches(AD_MARKERS) || card.querySelector(AD_MARKERS)) return true;
 
-    for (const node of card.querySelectorAll('a, span, [aria-label], [role="link"]')) {
-      const text = normalize(node.innerText || node.textContent);
-      const aria = normalize(node.getAttribute('aria-label'));
-      if (AD_LABELS.has(text) || AD_LABELS.has(aria)) return true;
+    const nodes = card.querySelectorAll(
+      'a, span, [aria-label], [role="link"], [data-visualcompletion]'
+    );
+    for (const node of nodes) {
+      const text = node.innerText || node.textContent;
+      const aria = node.getAttribute('aria-label');
+      if (isAdLabel(text) || isAdLabel(aria)) return true;
     }
     return false;
   }
