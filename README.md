@@ -1,68 +1,67 @@
 # Facebook Feed Cleaner 3.6
 
-Tiện ích mở rộng dành cho Chrome và Microsoft Edge, hỗ trợ lọc quảng cáo và một số nội dung đề xuất trên Facebook để News Feed gọn gàng hơn.
+Tiện ích mở rộng cho Chrome và Microsoft Edge, giúp lọc quảng cáo và các nội dung đề xuất trên Facebook.
 
 ## Tính năng
 
-- Ẩn bài viết được Facebook đánh dấu **Ad / Sponsored**.
-- Ẩn bài viết có nhãn nội dung đề xuất.
-- Ẩn liên kết và khu vực Reels / Thước phim được nhận diện.
-- Ẩn bài viết có nút **Follow / Theo dõi** ở khu vực thông tin tác giả.
-- Ẩn một số khu vực gợi ý người dùng, nhóm và trang.
-- Bật hoặc tắt riêng từng bộ lọc ngay trong popup của tiện ích.
+- Chặn bài viết có nhãn **Ad / Sponsored** hoặc dấu hiệu quảng cáo của Facebook.
+- Chặn bài viết có nhãn **Suggested / Được đề xuất**.
+- Chặn Reels / Thước phim.
+- Chặn bài viết từ tài khoản có nút **Follow / Theo dõi** ở phần đầu bài đăng.
+- Chặn các khu vực gợi ý người dùng, nhóm và trang.
+- Cho phép bật/tắt độc lập từng bộ lọc.
 
 ## Cài đặt trên Chrome
 
-1. Tải source code bằng nút **Code → Download ZIP** hoặc clone repository.
-2. Giải nén file ZIP vào một thư mục.
-3. Mở `chrome://extensions`.
+1. Chọn **Code → Download ZIP** để tải source code.
+2. Giải nén file ZIP.
+3. Truy cập `chrome://extensions`.
 4. Bật **Developer mode (Chế độ dành cho nhà phát triển)**.
 5. Chọn **Load unpacked (Tải tiện ích đã giải nén)**.
-6. Chọn thư mục chứa file `manifest.json`.
-7. Tải lại trang Facebook.
+6. Chọn thư mục chứa `manifest.json`.
+7. Tải lại Facebook.
 
 ## Cài đặt trên Microsoft Edge
 
 1. Tải và giải nén source code.
-2. Mở `edge://extensions`.
+2. Truy cập `edge://extensions`.
 3. Bật **Developer mode**.
-4. Chọn **Load unpacked**.
-5. Chọn thư mục chứa file `manifest.json`.
-6. Tải lại trang Facebook.
+4. Chọn **Load unpacked** và chọn thư mục chứa `manifest.json`.
+5. Tải lại Facebook.
 
-## Tùy chỉnh bộ lọc
+## Tùy chỉnh
 
-Nhấn biểu tượng tiện ích trên thanh công cụ trình duyệt để bật hoặc tắt từng mục:
+Nhấn biểu tượng tiện ích trên thanh công cụ để bật hoặc tắt các bộ lọc:
 
 | Bộ lọc | Nội dung |
 |---|---|
 | Quảng cáo | Ad / Sponsored |
 | Bài viết đề xuất | Suggested posts |
 | Reels | Reels / Thước phim |
-| Follow | Bài viết từ tài khoản có nút Follow |
-| Gợi ý | Người dùng, nhóm và trang được đề xuất |
+| Follow | Bài đăng có nút Follow ở phần đầu |
+| Gợi ý | Người dùng, nhóm và trang |
 
-Thiết lập được lưu bằng Chrome Storage và giữ nguyên sau khi đóng trình duyệt.
+Thiết lập được lưu trong Chrome Storage.
 
-## Cập nhật
+## Cập nhật phiên bản
 
-Tải phiên bản source mới, giải nén vào thư mục mong muốn, sau đó mở trang quản lý tiện ích và nhấn **Reload** tại Facebook Feed Cleaner.
+Tải source code mới, giải nén và ghi đè thư mục cài đặt cũ. Mở trang quản lý tiện ích và nhấn **Reload**.
 
-## Quyền truy cập và quyền riêng tư
+## Quyền riêng tư
 
-- `storage`: lưu trạng thái bật/tắt các bộ lọc.
-- Chạy trên `https://www.facebook.com/*`.
-- Không tích hợp analytics, quảng cáo riêng hoặc mã theo dõi bên thứ ba.
-- Tiện ích xử lý nội dung hiển thị trên trang; không chặn request quảng cáo ở tầng mạng.
+- `storage`: lưu cấu hình bộ lọc.
+- Chỉ chạy trên `https://www.facebook.com/*`.
+- Không tích hợp analytics hoặc mã theo dõi bên thứ ba.
+- Tiện ích ẩn nội dung trên giao diện; không chặn request quảng cáo ở tầng mạng.
 
-## Giới hạn
+## Lưu ý kỹ thuật
 
-Facebook thường xuyên thay đổi cấu trúc trang, nhãn và cách hiển thị nội dung. Vì vậy, khả năng nhận diện có thể thay đổi theo giao diện, ngôn ngữ và các bản cập nhật của Facebook. Một số nội dung có thể chưa được nhận diện hoặc bị ẩn nhầm.
+Facebook thường xuyên thay đổi cấu trúc DOM và nhãn nội dung. Vì vậy, khả năng nhận diện có thể khác nhau tùy giao diện, ngôn ngữ và phiên bản Facebook. Bộ lọc dựa trên dấu hiệu hiển thị và có thể cần cập nhật khi Facebook thay đổi.
 
 ## Phiên bản
 
 - Tên: **Facebook Feed Cleaner**
-- Version: **3.6.0**
+- Version: **3.6**
 - Manifest: **Version 3**
 
 ## License
