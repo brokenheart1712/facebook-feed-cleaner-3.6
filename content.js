@@ -27,7 +27,11 @@
     'đề xuất cho bạn', 'based on your activity', 'because you follow',
     'dựa trên hoạt động của bạn'
   ]);
-  const FOLLOW_LABELS = new Set(['follow', 'theo dõi']);
+  const UNCONNECTED_AUTHOR_LABELS = new Set([
+    'follow', 'theo dõi',
+    'add friend', 'add friend request', 'thêm bạn bè',
+    'add friend on facebook', 'thêm làm bạn bè'
+  ]);
   const JOIN_LABELS = new Set([
     'join', 'join group', 'join this group', 'tham gia',
     'tham gia nhóm', 'tham gia group', 'request to join',
@@ -35,7 +39,8 @@
   ]);
   const JOINED_LABELS = new Set([
     'joined', 'member', 'đã tham gia', 'thành viên',
-    'đã là thành viên', 'following', 'đang theo dõi'
+    'đã là thành viên', 'following', 'đang theo dõi',
+    'invited', 'đã mời'
   ]);
   const REELS_LABELS = new Set(['reels', 'thước phim', 'reels and short videos', 'video reels']);
   const RECOMMENDATION_LABELS = new Set([
@@ -68,7 +73,7 @@
   }
 
   function isAdLabel(value) {
-    const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\s+/g, ' ').trim();
     // Facebook often renders the header as "Ad · [globe]" rather than
     // a standalone "Ad" text node. Match the leading label, not body text.
     return AD_LABELS.has(label) ||
@@ -106,9 +111,10 @@
     );
   }
 
-  // Facebook renders the Follow CTA as a plain blue link in some feed layouts,
-  // not necessarily as a button or [role=button].
-  function hasUnfollowedAuthorControl(card) {
+  // Facebook may render Follow / Add Friend as a plain link, not a button.
+  // Any such relationship CTA in the author header means the author is not
+  // currently in the viewer's followed/friend network.
+  function hasUnconnectedAuthorControl(card) {
     const top = card.getBoundingClientRect().top;
     const controls = card.querySelectorAll(
       'a, button, [role="button"], [role="link"], [tabindex], span'
@@ -117,7 +123,7 @@
     for (const control of controls) {
       if (!isInStoryHeader(control, top)) continue;
       const label = controlLabel(control);
-      if (FOLLOW_LABELS.has(label)) return true;
+      if (UNCONNECTED_AUTHOR_LABELS.has(label)) return true;
     }
     return false;
   }
@@ -163,7 +169,7 @@
         }
       }
 
-      if (settings.nonFriendFollow && hasUnfollowedAuthorControl(card)) {
+      if (settings.nonFriendFollow && hasUnconnectedAuthorControl(card)) {
         hide(card, 'nonFriendFollow');
         continue;
       }
