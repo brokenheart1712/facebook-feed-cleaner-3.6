@@ -197,20 +197,33 @@
   }
 
   function scanLabels(root=document) {
-    const selector='span,a,[aria-label],[aria-labelledby],use,[role="button"],[role="link"]';
-    const nodes=[];
-    if(root instanceof Element && root.matches(selector)) nodes.push(root);
-    if(root.querySelectorAll) nodes.push(...root.querySelectorAll(selector));
-    for(const el of nodes) {
-      if(!(el instanceof HTMLElement) && el.tagName!=='USE') continue;
-      if(el.closest('.'+HIDE)) continue;
-      const reason=classify(el);
-      if(!reason) continue;
-      const post=resolvePost(el,reason);
-      if(post) hide(post,reason);
+    // Facebook may place the visible "Ad" text in a DIV or an unnamed wrapper,
+    // not only in SPAN/A elements. Walk actual text nodes and inspect their
+    // immediate parent, then inspect ARIA/SVG references separately.
+    const candidates = new Set();
+    const scope = root instanceof Element ? root : document.documentElement;
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+      const value = textNode.nodeValue || '';
+      if (!value.trim() || value.length > 300) continue;
+      const parent = textNode.parentElement;
+      if (parent) candidates.add(parent);
+    }
+
+    const ariaSelector = '[aria-label],[aria-labelledby],use,a[href*="/ads/about"],[role="button"],[role="link"]';
+    if (scope.matches?.(ariaSelector)) candidates.add(scope);
+    for (const el of scope.querySelectorAll(ariaSelector)) candidates.add(el);
+
+    for (const el of candidates) {
+      if (!(el instanceof HTMLElement) && el.tagName !== 'USE') continue;
+      if (el.closest('.' + HIDE)) continue;
+      const reason = classify(el);
+      if (!reason) continue;
+      const post = resolvePost(el, reason);
+      if (post) hide(post, reason);
     }
   }
-
   function scanSections() {
     const headings=document.querySelectorAll('h1,h2,h3,h4,[role="heading"]');
     for(const h of headings) {
