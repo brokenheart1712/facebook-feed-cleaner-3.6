@@ -1,7 +1,6 @@
 'use strict';
 
 const DEFAULTS = {
-  ads: true,
   suggested: true,
   reels: true,
   nonFriendFollow: true,
