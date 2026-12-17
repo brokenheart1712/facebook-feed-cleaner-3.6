@@ -19,3 +19,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Technical reference for the adapted Facebook DOM label-detection approach:
+Copyright (c) 2026 Inky — F.B. Sponsored/Ad Post Blocker
+https://github.com/browseraddonsupport-wq/fb-sponsored-ad-post-blocker
+The referenced project is licensed under the MIT License.
