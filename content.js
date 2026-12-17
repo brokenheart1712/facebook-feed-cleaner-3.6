@@ -72,26 +72,66 @@
     }
   }
 
+  const labelCache = new Map();
+
+  function readableText(element) {
+    if (!element) return '';
+    let value = '';
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement;
+      if (!parent) continue;
+      const style = getComputedStyle(parent);
+      if (style.display === 'none' || style.visibility === 'hidden' ||
+          style.fontSize === '0px' || style.opacity === '0') continue;
+      value += ' ' + node.nodeValue;
+    }
+    return normalize(value).replace(/[\\u200B-\\u200D\\uFEFF]/g, '');
+  }
+
+  function labelText(element) {
+    const direct = readableText(element);
+    if (direct) return direct;
+
+    const labelledBy = element.getAttribute?.('aria-labelledby');
+    if (labelledBy) {
+      const resolved = labelledBy.split(/\\s+/).map(id =>
+        document.getElementById(id)?.textContent || labelCache.get(id) || ''
+      ).join(' ');
+      if (resolved) return normalize(resolved);
+    }
+
+    const aria = element.getAttribute?.('aria-label');
+    if (aria) return normalize(aria);
+
+    const use = element.matches?.('use') ? element : element.querySelector?.('use');
+    const href = use?.getAttribute('href') || use?.getAttribute('xlink:href');
+    if (href?.startsWith('#')) {
+      const symbol = document.getElementById(href.slice(1));
+      if (symbol?.textContent) return normalize(symbol.textContent);
+    }
+    return '';
+  }
+
   function isAdLabel(value) {
-    const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\s+/g, ' ').trim();
-    // Facebook often renders the header as "Ad · [globe]" rather than
-    // a standalone "Ad" text node. Match the leading label, not body text.
+    const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\\s+/g, ' ').trim();
     return AD_LABELS.has(label) ||
-      /^ad\b/i.test(label) ||
-      /^sponsored\b/i.test(label) ||
-      /^được tài trợ\b/i.test(label);
+      /^ad\\b/i.test(label) ||
+      /^sponsored\\b/i.test(label) ||
+      /^được tài trợ\\b/i.test(label) ||
+      /\\bsponsored\\b/i.test(label) ||
+      /\\bpaid partnership\\b/i.test(label) ||
+      /\\bđược tài trợ\\b/i.test(label);
   }
 
   function hasAdMarker(card) {
     if (card.matches(AD_MARKERS) || card.querySelector(AD_MARKERS)) return true;
 
-    const nodes = card.querySelectorAll(
-      'a, span, [aria-label], [role="link"], [data-visualcompletion]'
-    );
-    for (const node of nodes) {
-      const text = node.innerText || node.textContent;
-      const aria = node.getAttribute('aria-label');
-      if (isAdLabel(text) || isAdLabel(aria)) return true;
+    const selector = 'span, a, [aria-label], [aria-labelledby], [role="link"], svg text, use';
+    for (const node of card.querySelectorAll(selector)) {
+      const text = labelText(node);
+      if (isAdLabel(text)) return true;
     }
     return false;
   }
@@ -105,10 +145,18 @@
   function controlLabel(element) {
     return normalize(
       element.innerText ||
-      element.textContent ||
+      readableText(element) ||
       element.getAttribute('aria-label') ||
       element.getAttribute('title')
     );
+  }
+
+  function hasRelationshipLabel(element, labels) {
+    const candidates = [element, element.closest('a, button, [role="button"], [role="link"]')].filter(Boolean);
+    return candidates.some(candidate => {
+      const value = controlLabel(candidate);
+      return labels.has(value) || [...labels].some(label => value === label + ' ');
+    });
   }
 
   // Facebook may render Follow / Add Friend as a plain link, not a button.
@@ -122,8 +170,7 @@
 
     for (const control of controls) {
       if (!isInStoryHeader(control, top)) continue;
-      const label = controlLabel(control);
-      if (UNCONNECTED_AUTHOR_LABELS.has(label)) return true;
+      if (hasRelationshipLabel(control, UNCONNECTED_AUTHOR_LABELS)) return true;
     }
     return false;
   }
@@ -138,8 +185,7 @@
 
     for (const control of controls) {
       if (!isInStoryHeader(control, top)) continue;
-      const label = controlLabel(control);
-      if (JOIN_LABELS.has(label) && !JOINED_LABELS.has(label)) return true;
+      if (hasRelationshipLabel(control, JOIN_LABELS)) return true;
     }
     return false;
   }
@@ -238,8 +284,26 @@
     scan();
   });
 
-  new MutationObserver(queueScan).observe(document.documentElement, {
+  new MutationObserver(mutations => {
+    for (const mutation of mutations) {
+      if (mutation.type === 'attributes') {
+        const target = mutation.target;
+        const id = target?.id;
+        if (id) labelCache.set(id, target.textContent || '');
+      }
+      if (mutation.type === 'childList' || mutation.type === 'characterData') {
+        const target = mutation.target.nodeType === Node.TEXT_NODE
+          ? mutation.target.parentElement
+          : mutation.target;
+        if (target?.id) labelCache.set(target.id, target.textContent || '');
+      }
+    }
+    queueScan();
+  }).observe(document.documentElement, {
     childList: true,
-    subtree: true
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['aria-label', 'aria-labelledby', 'href', 'xlink:href']
   });
 })();
