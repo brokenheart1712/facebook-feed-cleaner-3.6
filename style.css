@@ -1,8 +1,1 @@
 .ffc36-hidden{display:none!important;visibility:hidden!important;pointer-events:none!important;max-height:0!important;overflow:hidden!important;}
-/* Facebook Stories rail variants */
-[data-pagelet*="Stories"],
-[data-pagelet*="Story"],
-[aria-label="Stories" i],
-[aria-label="Tin" i] {
-  display: none !important;
-}
