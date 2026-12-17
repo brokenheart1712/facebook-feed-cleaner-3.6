@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Facebook Clean Feed",
+  "version": "1.4.0",
+  "description": "Ẩn quảng cáo ngay khi nhận diện, cùng bài đề xuất, Reels và gợi ý Facebook.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.facebook.com/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Facebook Clean Feed"
+  },
+  "content_scripts": [{
+    "matches": ["https://www.facebook.com/*"],
+    "js": ["content.js"],
+    "css": ["style.css"],
+    "run_at": "document_start"
+  }]
+}
