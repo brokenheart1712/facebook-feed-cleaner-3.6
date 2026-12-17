@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Facebook Clean Feed",
-  "version": "1.4.0",
-  "description": "Ẩn quảng cáo ngay khi nhận diện, cùng bài đề xuất, Reels và gợi ý Facebook.",
+  "name": "Facebook Feed Cleaner",
+  "version": "3.6.0",
+  "description": "Lọc quảng cáo, bài viết đề xuất, Reels và các nội dung gợi ý trên Facebook.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.facebook.com/*"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Facebook Clean Feed"
+    "default_title": "Facebook Feed Cleaner"
   },
   "content_scripts": [{
     "matches": ["https://www.facebook.com/*"],
