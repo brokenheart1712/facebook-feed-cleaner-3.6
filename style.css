@@ -1,0 +1,12 @@
+/* Early CSS hiding to reduce sponsored-card flashing before JS scanning. */
+.fb-clean-feed-hide {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+[role="article"]:has([data-ad-preview]),
+[role="article"]:has([data-ad-comet-preview]),
+[data-pagelet^="FeedUnit_"]:has([data-ad-preview]),
+[data-pagelet^="FeedUnit_"]:has([data-ad-comet-preview]) {
+  display: none !important;
+}
