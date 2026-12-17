@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Facebook Feed Cleaner",
-  "version": "3.6.0",
-  "description": "Lọc quảng cáo, bài viết đề xuất, Reels và các nội dung gợi ý trên Facebook.",
+  "version": "3.6",
+  "description": "Chặn quảng cáo, bài viết đề xuất, Reels và bài đăng từ tài khoản có nút Follow trên Facebook.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.facebook.com/*"],
   "action": {
