@@ -15,7 +15,7 @@
     '[data-ad-preview]',
     '[data-ad-comet-preview]',
     '[data-ad-rendering-role]',
-    '[data-testid*="ad" i]'
+    '[data-ad-comet-preview]'
   ].join(',');
   const AD_LABELS = new Set([
     'ad', 'sponsored', 'được tài trợ', 'được quảng cáo',
