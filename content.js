@@ -13,7 +13,7 @@
   let settings = {...DEFAULTS};
   let scheduled = false;
 
-  const clean = value => (value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+  const clean = value => (value || '').replace(/\s+/g, ' ').trim().toLowerCase();
   const labels = {
     ads: new Set(['ad', 'sponsored', 'được tài trợ', 'được quảng cáo', 'quảng cáo', 'paid partnership']),
     suggested: new Set([
