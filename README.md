@@ -1,52 +1,70 @@
-# Facebook Clean Feed
+# Facebook Feed Cleaner 3.6
 
-Chrome/Edge extension that attempts to hide Facebook feed ads, suggested posts, Reels, and selected recommendation sections.
+Tiện ích mở rộng dành cho Chrome và Microsoft Edge, hỗ trợ lọc quảng cáo và một số nội dung đề xuất trên Facebook để News Feed gọn gàng hơn.
 
-## Features
+## Tính năng
 
-- Hide posts marked as **Ad / Sponsored**.
-- Hide posts matching supported suggested-content labels.
-- Hide Reels links and detected Reels sections.
-- Hide feed stories whose author header contains a **Follow / Theo dõi** control.
-- Hide detected recommendations for people, groups, and pages.
-- Enable or disable each filter from the extension popup.
+- Ẩn bài viết được Facebook đánh dấu **Ad / Sponsored**.
+- Ẩn bài viết có nhãn nội dung đề xuất.
+- Ẩn liên kết và khu vực Reels / Thước phim được nhận diện.
+- Ẩn bài viết có nút **Follow / Theo dõi** ở khu vực thông tin tác giả.
+- Ẩn một số khu vực gợi ý người dùng, nhóm và trang.
+- Bật hoặc tắt riêng từng bộ lọc ngay trong popup của tiện ích.
 
-## Installation (Chrome)
+## Cài đặt trên Chrome
 
-1. Download or clone this repository.
-2. Open `chrome://extensions`.
-3. Turn on **Developer mode**.
-4. Select **Load unpacked**.
-5. Select the folder containing `manifest.json`.
-6. Reload Facebook.
+1. Tải source code bằng nút **Code → Download ZIP** hoặc clone repository.
+2. Giải nén file ZIP vào một thư mục.
+3. Mở `chrome://extensions`.
+4. Bật **Developer mode (Chế độ dành cho nhà phát triển)**.
+5. Chọn **Load unpacked (Tải tiện ích đã giải nén)**.
+6. Chọn thư mục chứa file `manifest.json`.
+7. Tải lại trang Facebook.
 
-## Installation (Microsoft Edge)
+## Cài đặt trên Microsoft Edge
 
-1. Open `edge://extensions`.
-2. Turn on **Developer mode**.
-3. Select **Load unpacked**.
-4. Select the folder containing `manifest.json`.
+1. Tải và giải nén source code.
+2. Mở `edge://extensions`.
+3. Bật **Developer mode**.
+4. Chọn **Load unpacked**.
+5. Chọn thư mục chứa file `manifest.json`.
+6. Tải lại trang Facebook.
 
-## Configuration
+## Tùy chỉnh bộ lọc
 
-Select the extension icon and toggle the filters:
+Nhấn biểu tượng tiện ích trên thanh công cụ trình duyệt để bật hoặc tắt từng mục:
 
-- Ads (Ad / Sponsored)
-- Suggested posts
-- Reels
-- Posts from accounts showing a Follow button
-- People, groups, and page recommendations
+| Bộ lọc | Nội dung |
+|---|---|
+| Quảng cáo | Ad / Sponsored |
+| Bài viết đề xuất | Suggested posts |
+| Reels | Reels / Thước phim |
+| Follow | Bài viết từ tài khoản có nút Follow |
+| Gợi ý | Người dùng, nhóm và trang được đề xuất |
 
-## Notes
+Thiết lập được lưu bằng Chrome Storage và giữ nguyên sau khi đóng trình duyệt.
 
-- This project uses Facebook page labels and DOM attributes to identify content. Facebook can change its page structure and labels, so detection may not work for every post or interface language.
-- The extension hides detected elements; it does not block Facebook network requests.
-- Version in this repository: **1.4.0**.
+## Cập nhật
 
-## Privacy
+Tải phiên bản source mới, giải nén vào thư mục mong muốn, sau đó mở trang quản lý tiện ích và nhấn **Reload** tại Facebook Feed Cleaner.
 
-The extension requests the `storage` permission to save filter preferences and runs on `https://www.facebook.com/*`. It does not include analytics or external tracking code.
+## Quyền truy cập và quyền riêng tư
+
+- `storage`: lưu trạng thái bật/tắt các bộ lọc.
+- Chạy trên `https://www.facebook.com/*`.
+- Không tích hợp analytics, quảng cáo riêng hoặc mã theo dõi bên thứ ba.
+- Tiện ích xử lý nội dung hiển thị trên trang; không chặn request quảng cáo ở tầng mạng.
+
+## Giới hạn
+
+Facebook thường xuyên thay đổi cấu trúc trang, nhãn và cách hiển thị nội dung. Vì vậy, khả năng nhận diện có thể thay đổi theo giao diện, ngôn ngữ và các bản cập nhật của Facebook. Một số nội dung có thể chưa được nhận diện hoặc bị ẩn nhầm.
+
+## Phiên bản
+
+- Tên: **Facebook Feed Cleaner**
+- Version: **3.6.0**
+- Manifest: **Version 3**
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. Xem file [LICENSE](LICENSE).
