@@ -117,12 +117,12 @@
   function isAdLabel(value) {
     const label = normalize(value).replace(/[·•|]/g, ' ').replace(/\\s+/g, ' ').trim();
     return AD_LABELS.has(label) ||
-      /^ad\\b/i.test(label) ||
-      /^sponsored\\b/i.test(label) ||
-      /^được tài trợ\\b/i.test(label) ||
-      /\\bsponsored\\b/i.test(label) ||
-      /\\bpaid partnership\\b/i.test(label) ||
-      /\\bđược tài trợ\\b/i.test(label);
+      /^ad\b/i.test(label) ||
+      /^sponsored\b/i.test(label) ||
+      /^được tài trợ\b/i.test(label) ||
+      /\bsponsored\b/i.test(label) ||
+      /\bpaid partnership\b/i.test(label) ||
+      /\bđược tài trợ\b/i.test(label);
   }
 
   function hasAdMarker(card) {
