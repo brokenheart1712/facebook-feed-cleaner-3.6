@@ -7,8 +7,8 @@ Tiện ích mở rộng cho Chrome và Microsoft Edge, giúp lọc quảng cáo 
 - Chặn bài viết có nhãn **Ad / Sponsored** hoặc dấu hiệu quảng cáo của Facebook.
 - Chặn bài viết có nhãn **Suggested / Được đề xuất**.
 - Chặn Reels / Thước phim.
-- Chặn bài viết từ tài khoản có nút **Follow / Theo dõi** ở phần đầu bài đăng.
-- Chặn các khu vực gợi ý người dùng, nhóm và trang.
+- Chặn bài viết từ trang hoặc tài khoản chưa Follow (nhận diện nút **Follow / Theo dõi** ở đầu bài đăng).
+- Chặn bài viết từ nhóm chưa tham gia (nhận diện nút **Join / Tham gia** ở đầu bài đăng).\n- Chặn các khu vực gợi ý người dùng, nhóm và trang.
 - Cho phép bật/tắt độc lập từng bộ lọc.
 
 ## Cài đặt trên Chrome
@@ -38,7 +38,7 @@ Nhấn biểu tượng tiện ích trên thanh công cụ để bật hoặc t�
 | Quảng cáo | Ad / Sponsored |
 | Bài viết đề xuất | Suggested posts |
 | Reels | Reels / Thước phim |
-| Follow | Bài đăng có nút Follow ở phần đầu |
+| Follow | Bài đăng từ trang / tài khoản chưa Follow |\n| Nhóm | Bài đăng từ nhóm chưa tham gia |
 | Gợi ý | Người dùng, nhóm và trang |
 
 Thiết lập được lưu trong Chrome Storage.
