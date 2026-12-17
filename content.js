@@ -223,25 +223,30 @@
   }
 
   function findStoryModule(label) {
-    // Facebook's Stories title is often a plain span/div, not a heading.
-    // Prefer stable module attributes, then climb to the horizontal story rail.
-    const explicit = label.closest(
-      '[data-pagelet*="Stories"], [data-pagelet*="Story"], [aria-label*="Stories" i], [aria-label*="Tin" i], [role="region"], [role="list"]'
-    );
-    if (explicit) return explicit;
-
+    // Fail closed: only hide a verified Stories rail, never a generic
+    // navigation/list/region container.
     let node = label;
-    for (let depth = 0; depth < 9 && node.parentElement; depth++) {
+    for (let depth = 0; depth < 7 && node.parentElement; depth++) {
       node = node.parentElement;
+      if (node.closest('nav, [role="navigation"], aside')) return null;
+
       const rect = node.getBoundingClientRect();
-      if (rect.width < 300 || rect.height < 90) continue;
-      const storyLinks = node.querySelectorAll('a[href*="/stories/"], a[href*="/story/"], [data-pagelet*="Story"]');
-      const cards = node.querySelectorAll('a, [role="link"]');
+      if (rect.width < 320 || rect.height < 100 || rect.height > 520) continue;
+
+      const storyLinks = node.querySelectorAll(
+        'a[href*="/stories/"], a[href*="/story/"], [data-pagelet*="Story"]'
+      );
+      const cards = Array.from(node.querySelectorAll('a, [role="link"]'))
+        .filter(card => {
+          const r = card.getBoundingClientRect();
+          return r.width >= 70 && r.width <= 190 && r.height >= 100 && r.height <= 360;
+        });
+
+      // Require multiple story-like cards or explicit story links.
       if (storyLinks.length >= 2 || cards.length >= 4) return node;
     }
-    return label.parentElement?.parentElement || null;
+    return null;
   }
-
   function scanSections(root = document) {
     const scope = root instanceof Element ? root : document;
     const candidates = scope.querySelectorAll
@@ -250,9 +255,8 @@
 
     // Explicit selectors cover Facebook variants that do not expose a heading.
     if (CFG.stories) {
-      document.querySelectorAll(
-        '[data-pagelet*="Stories"], [data-pagelet*="Story"], [aria-label="Stories" i], [aria-label="Tin" i]'
-      ).forEach(section => hide(section, 'stories'));
+      // Do not hide modules by broad data-pagelet or aria-label selectors.
+      // The actual rail must be verified by its title and card geometry.
     }
 
     for (const el of candidates) {
