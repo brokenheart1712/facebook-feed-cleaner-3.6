@@ -1,274 +1,286 @@
 (() => {
   'use strict';
 
-  const DEFAULTS = {
+  /*
+   * Facebook Feed Cleaner 3.6
+   * Fail-closed feed filtering:
+   * - Always hide sponsored/ad stories.
+   * - Hide stories whose author header offers Follow/Add Friend.
+   * - Hide group stories whose header offers Join/Request to join.
+   * - Hide suggested posts, Reels, Stories and recommendation modules.
+   *
+   * Facebook does not expose a reliable friends/followers/group-membership
+   * list in the rendered feed DOM. This script uses visible relationship
+   * controls as evidence and never claims to infer private account state.
+   */
+
+  const CFG = Object.freeze({
     ads: true,
     suggested: true,
     reels: true,
-    nonFriendFollow: true,
-    peopleGroupsPages: true,
-    stories: true
+    stories: true,
+    recommendations: true,
+    unconnectedAuthors: true,
+    unjoinedGroups: true
+  });
+
+  const HIDE_CLASS = 'ffc36-hidden';
+  const ARTICLE = '[role="article"], [data-pagelet^="FeedUnit_"], [data-testid*="feed"]';
+  const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g;
+
+  const AD_LABELS = new Set([
+    'ad', 'sponsored', 'paid partnership', 'paid promotion',
+    'được tài trợ', 'quảng cáo', 'được quảng cáo', 'nội dung được tài trợ',
+    'publicidad', 'patrocinado', 'contenido patrocinado',
+    'sponsorisé', 'sponsorisée', 'publication sponsorisée',
+    'anzeige', 'gesponsert', 'werbung',
+    'patrocinato', 'contenuto sponsorizzato',
+    'patrocinado', 'conteúdo patrocinado',
+    '広告', 'スポンサー', '광고', '협찬',
+    'إعلان', 'ممول', 'مموّل',
+    'iklan', 'bersponsor', 'diiklankan',
+    'hirdetés', 'szponzorált'
+  ]);
+
+  const FOLLOW_LABELS = new Set([
+    'follow', 'following', 'theo dõi', 'đang theo dõi',
+    'seguir', 'siguiendo', 'suivre', 'abonné', 'abonner',
+    'folgen', 'abonniert', 'folgen', 'segui', 'seguindo',
+    'ikuti', 'mengikuti', 'ติดตาม', '关注', '已关注',
+    'フォロー', 'フォロー中', '팔로우', '팔로잉',
+    'متابعة', 'يتابع'
+  ]);
+
+  const ADD_FRIEND_LABELS = new Set([
+    'add friend', 'add friend request', 'thêm bạn bè',
+    'thêm làm bạn bè', 'add friend on facebook',
+    'aggiungi agli amici', 'agregar amigo', 'añadir amigo',
+    'ajouter', 'ajouter un ami', 'freund hinzufügen',
+    'freundschaftsanfrage senden', 'adicionar amigo',
+    'إضافة صديق', 'إضافة صديقًا'
+  ]);
+
+  const JOIN_LABELS = new Set([
+    'join', 'join group', 'join this group', 'request to join',
+    'request to join group', 'tham gia', 'tham gia nhóm',
+    'yêu cầu tham gia', 'solicitar unirse', 'unirse',
+    'unirse al grupo', 'rejoindre', 'rejoindre le groupe',
+    'beitreten', 'gruppe beitreten', 'grupp beitreten',
+    'entra', 'iscriviti', 'aderir', 'participar',
+    'gabung', 'bergabung', '加入', '加入社團', '가입',
+    'انضمام', 'طلب الانضمام'
+  ]);
+
+  const SUGGESTED_LABELS = new Set([
+    'suggested for you', 'suggested post', 'suggested',
+    'gợi ý cho bạn', 'bài viết được đề xuất', 'bài viết gợi ý',
+    'đề xuất cho bạn', 'basado en tu actividad', 'sugerido para ti',
+    'sugerencias para ti', 'sponsorisé pour vous'
+  ]);
+
+  const SECTION_LABELS = {
+    reels: new Set(['reels', 'thước phim', 'reels and short videos', 'video reels']),
+    stories: new Set(['stories', 'story', 'tin', 'tin của bạn']),
+    recommendations: new Set([
+      'people you may know', 'những người bạn có thể biết',
+      'suggested groups', 'groups you should join', 'nhóm được đề xuất',
+      'các nhóm bạn có thể thích', 'pages you may like',
+      'trang bạn có thể thích', 'people to follow',
+      'người bạn có thể theo dõi'
+    ])
   };
-  const HIDE = 'fb-clean-feed-hide';
-  const POST_SELECTOR = '[role="article"], [data-pagelet^="FeedUnit"], [aria-posinset]';
-  const INVISIBLE_RE = /[\p{Cf}\p{Mn}\p{Co}]/gu;
-  const SPONSORED = new Set([
-    'ad', 'sponsored', 'được tài trợ', 'quảng cáo', 'được quảng cáo',
-    'nội dung được tài trợ', 'publicidad', 'patrocinado', 'sponsorisé',
-    'sponsorise', 'anzeige', 'bersponsor', 'hirdetés', 'hirdetes'
-  ]);
-  const SUGGESTED = new Set([
-    'suggested for you', 'suggested post', 'gợi ý cho bạn',
-    'bài viết được đề xuất', 'bài viết gợi ý', 'đề xuất cho bạn',
-    'basado en tu actividad', 'sugerido para ti'
-  ]);
-  const UNFOLLOWED = new Set([
-    'follow', 'theo dõi', 'seg uir', 'seguir', 'unirte', 'participar',
-    'suivre', 'rejoindre', 'beitreten', 'ikuti', 'gabung',
-    'متابعة', 'انضمام', 'követem', 'csatlakozás',
-    'add friend', 'thêm bạn bè', 'add friend request',
-    'add friend on facebook', 'thêm làm bạn bè'
-  ]);
-  const UNJOINED = new Set([
-    'join', 'join group', 'join this group', 'tham gia', 'tham gia nhóm',
-    'tham gia group', 'request to join', 'request to join group',
-    'yêu cầu tham gia', 'unirte', 'participar', 'rejoindre',
-    'beitreten', 'gabung', 'انضمام', 'csatlakozás'
-  ]);
-  const REELS = new Set(['reels', 'thước phim', 'reels and short videos', 'video reels']);
-  const STORIES = new Set(['stories', 'tin', 'story']);
-  const RECOMMENDATIONS = new Set([
-    'people you may know', 'những người bạn có thể biết',
-    'suggested groups', 'groups you should join', 'nhóm được đề xuất',
-    'các nhóm bạn có thể thích', 'pages you may like', 'trang bạn có thể thích',
-    'people to follow', 'người bạn có thể theo dõi'
-  ]);
-  const ADS_ABOUT = 'a[href*="/ads/about"]';
-  let settings = {...DEFAULTS};
-  let queued = false;
-  const hidden = new WeakMap();
 
-  const norm = value => (value || '').replace(INVISIBLE_RE, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const normalize = value => (value || '')
+    .replace(INVISIBLE, '')
+    .replace(/[\u00A0\u2000-\u200A]/g, ' ')
+    .replace(/[·•|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase();
 
-  function hide(el, reason) {
-    if (!(el instanceof HTMLElement) || el.classList.contains(HIDE)) return;
-    el.classList.add(HIDE);
-    el.dataset.feedCleanerReason = reason;
-    hidden.set(el, reason);
+  function hide(element, reason) {
+    if (!(element instanceof HTMLElement) || element.classList.contains(HIDE_CLASS)) return;
+    element.classList.add(HIDE_CLASS);
+    element.dataset.ffc36Reason = reason;
   }
 
-  function restoreDisabled() {
-    document.querySelectorAll('.' + HIDE).forEach(el => {
-      const reason = el.dataset.feedCleanerReason;
-      if (reason && settings[reason] === false) {
-        el.classList.remove(HIDE);
-        delete el.dataset.feedCleanerReason;
-      }
-    });
+  function getArticle(element) {
+    return element.closest(ARTICLE);
   }
 
-  function labelVariants(el) {
-    const leaves = [];
-    const walk = (node, depth=0) => {
-      if (depth > 4) return;
-      if (node.nodeType === Node.TEXT_NODE) {
-        leaves.push({text:node.textContent, count:null, order:0});
-        return;
-      }
-      if (node.nodeType !== Node.ELEMENT_NODE) return;
-      const children = Array.from(node.childNodes).map((child,index) => {
-        let order=index, hidden=false;
-        if (child.nodeType === Node.ELEMENT_NODE) {
-          const style=getComputedStyle(child);
-          const n=parseInt(style.order,10);
-          if (!Number.isNaN(n)) order=n;
-          hidden=style.display==='none'||style.visibility==='hidden';
-        }
-        return {child,order,hidden};
-      }).sort((a,b)=>a.order-b.order);
-      for (const item of children) {
-        if (item.hidden) continue;
-        const child=item.child;
-        if (child.nodeType===Node.ELEMENT_NODE && child.tagName==='SPAN' && !child.children.length) {
-          leaves.push({text:child.textContent,count:child.classList.length,order:item.order});
-        } else walk(child,depth+1);
-      }
-    };
-    walk(el);
-    if (!leaves.length) return [];
-    const assemble = keep => leaves.filter(x=>x.count===null||keep(x.count)).map(x=>x.text).join('').replace(INVISIBLE_RE,'').trim();
-    return [assemble(()=>true),assemble(n=>n>10),assemble(n=>n<=10)];
+  function elementLabel(element) {
+    const values = [
+      element.innerText,
+      element.textContent,
+      element.getAttribute('aria-label'),
+      element.getAttribute('title'),
+      element.getAttribute('data-tooltip-content')
+    ];
+    return normalize(values.filter(Boolean).join(' '));
   }
 
-  function labelPosition(el) {
-    if (el.closest(ADS_ABOUT)) return 'explainer';
-    let node=el;
-    for(let i=0;i<7 && node.parentElement;i++) {
-      node=node.parentElement;
-      if(i<3 && node.querySelector(ADS_ABOUT)) return 'explainer';
-      const heading=node.querySelector('h2,h3,h4,[role="heading"]');
-      if(!heading) continue;
-      if(heading.contains(el)) return null;
-      if(!(heading.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)) return null;
-      return (node.textContent||'').length<=300?'byline':null;
-    }
-    return null;
+  function isVisible(element) {
+    if (!(element instanceof HTMLElement)) return false;
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    const style = getComputedStyle(element);
+    return style.display !== 'none' && style.visibility !== 'hidden';
   }
 
-  function isAdText(raw, el, viaRef=false) {
-    const t=norm(raw).replace(/^[\s·•|]+|[\s·•|]+$/g,'');
-    if (t==='ad'||t==='sponsored'||t==='được tài trợ'||t==='quảng cáo'||t==='được quảng cáo'||t==='nội dung được tài trợ') return true;
-    if (['publicidad','patrocinado','sponsorisé','sponsorise','anzeige','bersponsor','hirdetés','hirdetes'].includes(t)) {
-      const pos=labelPosition(el);
-      return pos==='explainer'||(pos==='byline'&&(viaRef||/·\s*$/.test(raw||'')));
+  function inHeader(element, article, maxHeight = 190) {
+    const er = element.getBoundingClientRect();
+    const ar = article.getBoundingClientRect();
+    const relativeTop = er.top - ar.top;
+    return relativeTop >= -8 && relativeTop <= maxHeight &&
+      er.left >= ar.left - 8 && er.right <= ar.right + 8;
+  }
+
+  function hasLabel(element, set) {
+    const label = elementLabel(element);
+    if (!label) return false;
+    if (set.has(label)) return true;
+    for (const item of set) {
+      if (label === item || label.startsWith(item + ' ')) return true;
     }
     return false;
   }
 
-  function labelRefText(el) {
-    const ids=(el.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
-    return ids.map(id=>document.getElementById(id)?.textContent||'').join(' ');
-  }
+  function scanAd(article) {
+    if (!CFG.ads) return false;
 
-  function classify(el) {
-    if (el.tagName==='A' && /(^|\.)facebook\.com\/ads\/about/i.test(el.href||'')) return 'ads';
-    if (el.tagName==='USE') {
-      const ref=el.getAttribute('xlink:href')||el.getAttribute('href')||'';
-      if(ref.startsWith('#')) {
-        const target=document.getElementById(ref.slice(1));
-        if(target && isAdText(target.textContent,el,true)) return 'ads';
+    // Facebook's ad disclosure is in the post byline/header.
+    const nodes = article.querySelectorAll(
+      'span, div, a, [aria-label], [aria-labelledby], [role="link"], [role="button"], svg, use'
+    );
+
+    for (const node of nodes) {
+      if (!(node instanceof HTMLElement) || !isVisible(node)) continue;
+      if (!inHeader(node, article, 125)) continue;
+
+      if (node.matches('a[href*="/ads/about"]') ||
+          node.querySelector?.('a[href*="/ads/about"]')) {
+        hide(article, 'ads');
+        return true;
+      }
+
+      const label = elementLabel(node);
+      if (!label) continue;
+
+      // Only accept short disclosure labels in the header; never match post body text.
+      if (label.length <= 90) {
+        const compact = label.replace(/^[\s:：]+|[\s:：]+$/g, '');
+        if (AD_LABELS.has(compact) ||
+            /^(ad|sponsored|paid partnership|paid promotion|được tài trợ|quảng cáo)(\s|$)/i.test(compact)) {
+          hide(article, 'ads');
+          return true;
+        }
       }
     }
-    const refText=labelRefText(el);
-    if(refText && isAdText(refText,el,true)) return 'ads';
+    return false;
+  }
 
-    let variants=[];
-    if(!el.children.length) variants=[el.textContent||''];
-    else {
-      let own='';
-      for(const n of el.childNodes) if(n.nodeType===Node.TEXT_NODE) own+=n.textContent;
-      if(own.trim()) variants.push(own);
-      if(el.children.length>=4 && el.children.length<=120 &&
-         Array.from(el.children).every(ch=>ch.tagName==='SPAN'&&!ch.children.length)) {
-        variants.push(...labelVariants(el));
+  function scanRelationship(article) {
+    if (!CFG.unconnectedAuthors && !CFG.unjoinedGroups) return;
+
+    const candidates = article.querySelectorAll(
+      'a, button, [role="button"], [role="link"], [tabindex], span'
+    );
+
+    for (const node of candidates) {
+      if (!(node instanceof HTMLElement) || !isVisible(node)) continue;
+      if (!inHeader(node, article, 190)) continue;
+
+      const label = elementLabel(node);
+      if (!label || label.length > 100) continue;
+
+      if (CFG.unconnectedAuthors &&
+          (hasLabel(node, FOLLOW_LABELS) || hasLabel(node, ADD_FRIEND_LABELS))) {
+        hide(article, 'unconnectedAuthors');
+        return;
+      }
+
+      if (CFG.unjoinedGroups && hasLabel(node, JOIN_LABELS)) {
+        hide(article, 'unjoinedGroups');
+        return;
       }
     }
-    for(const raw of variants) {
-      const t=norm(raw);
-      if(settings.ads && isAdText(raw,el)) return 'ads';
-      if(settings.suggested && SUGGESTED.has(t)) return 'suggested';
-      if(settings.nonFriendFollow && UNFOLLOWED.has(t)) return 'nonFriendFollow';
-      if(settings.peopleGroupsPages && UNJOINED.has(t)) return 'peopleGroupsPages';
-    }
-    return null;
   }
 
-  function isAuthorLevel(label, post) {
-    let body=post;
-    while(body.children.length===1) body=body.children[0];
-    const first=body.firstElementChild;
-    if(first && first!==label && first.contains(label)) return true;
-    const heading=post.querySelector('h1,h2,h3,h4,h5,h6');
-    return !!heading && label.closest('h1,h2,h3,h4,h5,h6')===heading;
-  }
-
-  function resolvePost(label, reason) {
-    if (reason==='nonFriendFollow'||reason==='peopleGroupsPages') {
-      const post=label.closest(POST_SELECTOR);
-      if(post && isAuthorLevel(label,post)) return post;
-    } else {
-      const post=label.closest(POST_SELECTOR);
-      if(post) return post;
-    }
-    // Fallback for Facebook layouts without ARIA article landmarks.
-    let node=label, best=null;
-    for(let i=0;i<14 && node.parentElement && node.parentElement!==document.body;i++) {
-      const parent=node.parentElement;
-      const w=node.getBoundingClientRect().width;
-      const pw=parent.getBoundingClientRect().width;
-      if(w>=400) {
-        best=node;
-        if(pw>w*1.2) break;
+  function scanArticle(article) {
+    if (!(article instanceof HTMLElement) || article.classList.contains(HIDE_CLASS)) return;
+    if (scanAd(article)) return;
+    if (CFG.suggested) {
+      const nodes = article.querySelectorAll('span, div, [aria-label]');
+      for (const node of nodes) {
+        if (!isVisible(node)) continue;
+        if (SUGGESTED_LABELS.has(elementLabel(node))) {
+          hide(article, 'suggested');
+          return;
+        }
       }
-      node=parent;
     }
-    if(best && (reason==='nonFriendFollow'||reason==='peopleGroupsPages') && !isAuthorLevel(label,best)) return null;
-    return best;
+    scanRelationship(article);
   }
 
-  function scanLabels(root=document) {
-    // Facebook may place the visible "Ad" text in a DIV or an unnamed wrapper,
-    // not only in SPAN/A elements. Walk actual text nodes and inspect their
-    // immediate parent, then inspect ARIA/SVG references separately.
-    const candidates = new Set();
-    const scope = root instanceof Element ? root : document.documentElement;
-    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-    let textNode;
-    while ((textNode = walker.nextNode())) {
-      const value = textNode.nodeValue || '';
-      if (!value.trim() || value.length > 300) continue;
-      const parent = textNode.parentElement;
-      if (parent) candidates.add(parent);
-    }
-
-    const ariaSelector = '[aria-label],[aria-labelledby],use,a[href*="/ads/about"],[role="button"],[role="link"]';
-    if (scope.matches?.(ariaSelector)) candidates.add(scope);
-    for (const el of scope.querySelectorAll(ariaSelector)) candidates.add(el);
-
-    for (const el of candidates) {
-      if (!(el instanceof HTMLElement) && el.tagName !== 'USE') continue;
-      if (el.closest('.' + HIDE)) continue;
-      const reason = classify(el);
+  function scanSections(root = document) {
+    const headings = root.querySelectorAll
+      ? root.querySelectorAll('h1,h2,h3,h4,[role="heading"]')
+      : [];
+    for (const heading of headings) {
+      const label = normalize(heading.innerText || heading.textContent);
+      let reason = null;
+      if (CFG.stories && SECTION_LABELS.stories.has(label)) reason = 'stories';
+      else if (CFG.reels && SECTION_LABELS.reels.has(label)) reason = 'reels';
+      else if (CFG.recommendations && SECTION_LABELS.recommendations.has(label)) reason = 'recommendations';
       if (!reason) continue;
-      const post = resolvePost(el, reason);
-      if (post) hide(post, reason);
-    }
-  }
-  function scanSections() {
-    const headings=document.querySelectorAll('h1,h2,h3,h4,[role="heading"]');
-    for(const h of headings) {
-      const t=norm(h.textContent);
-      if(settings.stories && STORIES.has(t)) {
-        const section=h.closest('[role="region"],[data-pagelet],[role="list"]')||h.parentElement?.parentElement;
-        if(section) hide(section,'stories');
-      }
-      if(settings.reels && REELS.has(t)) {
-        const section=h.closest('[role="region"],[data-pagelet],[role="list"]');
-        if(section) hide(section,'reels');
-      }
-      if(settings.peopleGroupsPages && RECOMMENDATIONS.has(t)) {
-        const section=h.closest('[role="region"],[data-pagelet],[role="list"]')||h.parentElement?.parentElement;
-        if(section) hide(section,'peopleGroupsPages');
-      }
+
+      const section = heading.closest('[role="region"], [data-pagelet], [role="list"]')
+        || heading.parentElement?.parentElement;
+      if (section) hide(section, reason);
     }
   }
 
-  function scan(root=document) {
-    if(!document.body) return;
-    scanLabels(root);
-    scanSections();
-  }
-
-  function queue() {
-    if(queued) return;
-    queued=true;
-    requestAnimationFrame(()=>{queued=false;scan();});
-  }
-
-  chrome.storage.sync.get(DEFAULTS,values=>{
-    settings={...DEFAULTS,...values,ads:true};
-    scan();
-  });
-  chrome.storage.onChanged.addListener((changes,area)=>{
-    if(area!=='sync') return;
-    for(const [key,value] of Object.entries(changes)) {
-      if(Object.prototype.hasOwnProperty.call(DEFAULTS,key) && key!=='ads') settings[key]=value.newValue;
+  function scan(root = document) {
+    if (!document.body) return;
+    const articles = new Set();
+    if (root instanceof Element) {
+      const own = getArticle(root);
+      if (own) articles.add(own);
+      if (root.matches?.(ARTICLE)) articles.add(root);
+      root.querySelectorAll?.(ARTICLE).forEach(article => articles.add(article));
+    } else {
+      document.querySelectorAll(ARTICLE).forEach(article => articles.add(article));
     }
-    restoreDisabled();
-    scan();
+
+    articles.forEach(scanArticle);
+    scanSections(root instanceof Element ? root : document);
+  }
+
+  let scheduled = false;
+  function queueScan() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      scan(document);
+    });
+  }
+
+  // Scan initial page and all subsequent feed changes, including delayed labels.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => scan(document), {once:true});
+  } else {
+    scan(document);
+  }
+
+  const observer = new MutationObserver(queueScan);
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['aria-label', 'aria-labelledby', 'href', 'title', 'data-tooltip-content']
   });
-  new MutationObserver(queue).observe(document.documentElement,{
-    childList:true,subtree:true,characterData:true,attributes:true,
-    attributeFilter:['aria-label','aria-labelledby','href','xlink:href']
-  });
+
+  window.addEventListener('load', queueScan, {once:true});
 })();
