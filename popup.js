@@ -2,6 +2,7 @@
 
 const DEFAULTS = {
   suggested: true,
+  stories: true,
   reels: true,
   nonFriendFollow: true,
   peopleGroupsPages: true
