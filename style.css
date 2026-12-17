@@ -1,4 +1,1 @@
-/* Ẩn các phần tử đã được bộ lọc nhận diện. */
-.fb-clean-feed-hide {
-  display: none !important;
-}
+.ffc36-hidden{display:none!important;visibility:hidden!important;pointer-events:none!important;max-height:0!important;overflow:hidden!important;}
