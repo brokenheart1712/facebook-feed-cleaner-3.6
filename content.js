@@ -14,15 +14,16 @@
    * controls as evidence and never claims to infer private account state.
    */
 
-  const CFG = Object.freeze({
+  const DEFAULTS = {
     ads: true,
+    unconnectedAuthors: true,
+    unjoinedGroups: true,
     suggested: true,
     reels: true,
     stories: true,
-    recommendations: true,
-    unconnectedAuthors: true,
-    unjoinedGroups: true
-  });
+    recommendations: true
+  };
+  let CFG = {...DEFAULTS};
 
   const HIDE_CLASS = 'ffc36-hidden';
   const ARTICLE = '[role="article"], [data-pagelet^="FeedUnit_"], [data-testid*="feed"]';
@@ -100,8 +101,27 @@
 
   function hide(element, reason) {
     if (!(element instanceof HTMLElement) || element.classList.contains(HIDE_CLASS)) return;
+    if (CFG[reason] === false) return;
     element.classList.add(HIDE_CLASS);
     element.dataset.ffc36Reason = reason;
+  }
+
+  function restoreDisabled() {
+    document.querySelectorAll('.' + HIDE_CLASS).forEach(element => {
+      const reason = element.dataset.ffc36Reason;
+      if (reason && CFG[reason] === false) {
+        element.classList.remove(HIDE_CLASS);
+        delete element.dataset.ffc36Reason;
+      }
+    });
+  }
+
+  function loadSettings() {
+    chrome.storage.sync.get(DEFAULTS, values => {
+      CFG = {...DEFAULTS, ...values};
+      restoreDisabled();
+      scan(document);
+    });
   }
 
   function getArticle(element) {
@@ -305,7 +325,20 @@
     });
   }
 
-  // Scan initial page and all subsequent feed changes, including delayed labels.
+  // Load persisted filter choices before scanning.
+  loadSettings();
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'sync') return;
+    for (const [key, change] of Object.entries(changes)) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULTS, key)) {
+        CFG[key] = change.newValue;
+      }
+    }
+    restoreDisabled();
+    scan(document);
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => scan(document), {once:true});
   } else {
