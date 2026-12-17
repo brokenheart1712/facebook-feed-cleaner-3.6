@@ -3,21 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Facebook Clean Feed</title>
+  <title>Facebook Feed Cleaner</title>
   <style>
     body{font:14px Arial,sans-serif;width:310px;padding:14px;margin:0;color:#202124}
     h3{font-size:16px;margin:0 0 10px}
     label{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;gap:12px}
     input{width:17px;height:17px}
+    small{display:block;margin-top:12px;color:#666}
   </style>
 </head>
 <body>
-  <h3>Facebook Clean Feed 1.4.0</h3>
-  <label>Chặn quảng cáo (Ad / Sponsored)<input type="checkbox" data-k="ads"></label>
-  <label>Chặn bài viết đề xuất<input type="checkbox" data-k="suggested"></label>
-  <label>Chặn Reels<input type="checkbox" data-k="reels"></label>
-  <label>Chặn bài từ tài khoản có nút Follow<input type="checkbox" data-k="nonFriendFollow"></label>
-  <label>Chặn gợi ý người / nhóm / trang<input type="checkbox" data-k="peopleGroupsPages"></label>
+  <h3>Facebook Feed Cleaner 3.6.0</h3>
+  <label>Quảng cáo (Ad / Sponsored)<input type="checkbox" data-k="ads"></label>
+  <label>Bài viết đề xuất<input type="checkbox" data-k="suggested"></label>
+  <label>Reels / Thước phim<input type="checkbox" data-k="reels"></label>
+  <label>Bài từ tài khoản có nút Follow<input type="checkbox" data-k="nonFriendFollow"></label>
+  <label>Gợi ý người / nhóm / trang<input type="checkbox" data-k="peopleGroupsPages"></label>
+  <small>Các bộ lọc có thể bật hoặc tắt riêng.</small>
   <script src="popup.js"></script>
 </body>
 </html>
