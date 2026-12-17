@@ -77,9 +77,9 @@
     // Facebook often renders the header as "Ad · [globe]" rather than
     // a standalone "Ad" text node. Match the leading label, not body text.
     return AD_LABELS.has(label) ||
-      /^ad\\b/i.test(label) ||
-      /^sponsored\\b/i.test(label) ||
-      /^được tài trợ\\b/i.test(label);
+      /^ad\b/i.test(label) ||
+      /^sponsored\b/i.test(label) ||
+      /^được tài trợ\b/i.test(label);
   }
 
   function hasAdMarker(card) {
