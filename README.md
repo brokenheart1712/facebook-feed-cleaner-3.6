@@ -1,14 +1,20 @@
 # Facebook Feed Cleaner 3.6
 
-Tiện ích Chrome/Edge lọc nội dung News Feed Facebook theo dấu hiệu hiển thị trong từng bài đăng.
+Tiện ích Chrome/Edge lọc nội dung News Feed Facebook. Mỗi bộ lọc có thể bật hoặc tắt độc lập trong popup.
 
-## Bộ lọc luôn bật
+## Bảng điều khiển
 
-- Quảng cáo: Ad, Sponsored, Paid partnership và các nhãn tương đương ở phần đầu bài.
-- Trang/tài khoản: ẩn bài nếu header có Follow / Theo dõi hoặc Add Friend / Thêm bạn bè.
-- Nhóm: ẩn bài nếu header có Join / Tham gia / Request to join.
-- Bài viết được đề xuất.
-- Reels, Stories và các module gợi ý người/nhóm/trang.
+| Bộ lọc | Mặc định |
+|---|---|
+| Quảng cáo (Ad / Sponsored) | Bật |
+| Trang/tài khoản chưa Follow hoặc chưa kết bạn | Bật |
+| Nhóm chưa tham gia | Bật |
+| Bài viết đề xuất | Bật |
+| Reels / Thước phim | Bật |
+| Stories | Bật |
+| Gợi ý người / nhóm / trang | Bật |
+
+Thiết lập được lưu tự động bằng Chrome Storage.
 
 ## Cài đặt
 
@@ -21,25 +27,26 @@ Tiện ích Chrome/Edge lọc nội dung News Feed Facebook theo dấu hiệu hi
 
 ## Cơ chế
 
-- Quét các bài đăng có landmark `role=article` và FeedUnit.
-- Kiểm tra nhãn quảng cáo trong vùng header/byline, không dò từ khóa quảng cáo trong nội dung bài.
-- Kiểm tra CTA Follow/Add Friend/Join trong header của bài.
+- Quét bài đăng Facebook và nhãn quảng cáo ở vùng header/byline.
+- Kiểm tra Follow/Add Friend và Join trong phần đầu bài đăng.
 - Theo dõi DOM, text node và thuộc tính ARIA khi Facebook tải nội dung động.
-- Dùng danh sách nhãn đa ngôn ngữ.
+- Có danh sách nhãn đa ngôn ngữ.
+- Không dò từ khóa quảng cáo trong nội dung bài viết để tránh ẩn nhầm bài bình thường.
 
-## Giới hạn quan trọng
+## Giới hạn
 
-Facebook không cung cấp một cờ DOM đáng tin cậy cho biết người đăng có nằm trong danh sách bạn bè, trang đã Follow hay nhóm đã tham gia hay không. Do đó extension chỉ có thể kết luận khi Facebook hiển thị nhãn hoặc CTA quan hệ. Bài không có dấu hiệu quan hệ trong DOM có thể vẫn xuất hiện. Không có cách an toàn để đảm bảo “chặn sạch tuyệt đối” mọi nguồn không kết nối chỉ bằng việc đọc giao diện.
+Facebook không cung cấp trạng thái bạn bè, theo dõi trang và thành viên nhóm một cách đầy đủ trong DOM. Bộ lọc quan hệ dựa trên nút/nhãn Facebook hiển thị; bài không có dấu hiệu quan hệ vẫn có thể lọt qua.
+
+## Quyền riêng tư
+
+- Chỉ chạy trên `https://www.facebook.com/*`.
+- `storage`: lưu lựa chọn bộ lọc.
+- Không gửi dữ liệu ra máy chủ bên ngoài.
 
 ## Phiên bản
 
-- Extension: Facebook Feed Cleaner
-- Version: 3.6
+- Facebook Feed Cleaner 3.6
 - Manifest V3
-
-## Privacy
-
-Chạy trên Facebook, không gửi dữ liệu ra máy chủ bên ngoài và không tích hợp analytics.
 
 ## License
 
