@@ -9,7 +9,8 @@ Tiện ích mở rộng cho Chrome và Microsoft Edge, giúp lọc quảng cáo 
 - Chặn Reels / Thước phim.
 - Chặn bài viết từ trang hoặc tài khoản chưa Follow (nhận diện nút **Follow / Theo dõi** ở đầu bài đăng).
 - Chặn bài viết từ nhóm chưa tham gia (nhận diện nút **Join / Tham gia** ở đầu bài đăng).\n- Chặn các khu vực gợi ý người dùng, nhóm và trang.
-- Cho phép bật/tắt độc lập từng bộ lọc.
+- Bộ lọc quảng cáo luôn bật và không thể tắt.
+- Cho phép bật/tắt độc lập các bộ lọc còn lại.
 
 ## Cài đặt trên Chrome
 
