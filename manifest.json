@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Facebook Feed Cleaner",
   "version": "3.6",
-  "description": "Chặn quảng cáo, bài viết đề xuất, Reels và bài đăng từ tài khoản có nút Follow trên Facebook.",
+  "description": "Chặn quảng cáo, bài từ trang chưa theo dõi, nhóm chưa tham gia, bài đề xuất, Reels và Stories trên Facebook.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.facebook.com/*"],
   "action": {
